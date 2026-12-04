@@ -1,0 +1,4 @@
+# Only one dependency, and it is optional:
+# free Microsoft Edge neural voices (needs internet). Without it the
+# browser's built-in voice is used instead.
+edge-tts>=6.1

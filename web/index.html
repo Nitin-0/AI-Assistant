@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Haru v2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-room="0">
+  <!-- Live2D character is drawn on this canvas by bot.js -->
+  <div id="stage">
+    <canvas id="live2d"></canvas>
+    <div id="model-status">Loading Haru…</div>
+  </div>
+
+  <main id="chat" aria-label="Chat with Haru">
+    <header class="chat-head">
+      <div class="who">
+        <span class="avatar" aria-hidden="true">H</span>
+        <div>
+          <h1>Haru</h1>
+          <p id="status"><span class="dot"></span><span id="status-text">connecting…</span></p>
+        </div>
+      </div>
+      <div class="head-actions">
+        <button id="voice-btn" class="icon-btn" title="Toggle voice" aria-pressed="true" aria-label="Toggle voice">
+          <svg viewBox="0 0 24 24" class="on"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zm-2.5-8.8v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
+          <svg viewBox="0 0 24 24" class="off"><path d="M4 9v6h4l5 4V5L8 9H4zm16.6 3 2.1-2.1-1.4-1.4-2.1 2.1-2.1-2.1-1.4 1.4 2.1 2.1-2.1 2.1 1.4 1.4 2.1-2.1 2.1 2.1 1.4-1.4z"/></svg>
+        </button>
+        <button id="clear-btn" class="icon-btn" title="Clear chat" aria-label="Clear chat">
+          <svg viewBox="0 0 24 24"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+        </button>
+        <button id="collapse-btn" class="icon-btn" title="Hide chat" aria-label="Hide chat">
+          <svg viewBox="0 0 24 24"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="messages" role="log" aria-live="polite"></div>
+
+    <div id="suggestions">
+      <button>hi</button><button>tell me a joke</button><button>what time is it</button>
+      <button>latest news</button><button>who is Ada Lovelace</button><button>change dress</button>
+      <button>help</button>
+    </div>
+
+    <form id="composer" autocomplete="off">
+      <input id="input" type="text" maxlength="1000" placeholder="Say something to Haru…" aria-label="Message">
+      <button id="send" type="submit" aria-label="Send">
+        <svg viewBox="0 0 24 24"><path d="M3 20.5 21 12 3 3.5v6.6l12 1.9-12 1.9z"/></svg>
+      </button>
+    </form>
+  </main>
+
+  <!-- Live2D runtimes (Cubism 4 + Cubism 2), Pixi.js v7, and pixi-live2d-display
+       with lip-sync support (the same fork the original project used) -->
+  <script src="https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/dylanNew/live2d/webgl/Live2D/lib/live2d.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pixi.js@7.4.2/dist/pixi.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/RaSan147/pixi-live2d-display@9938a1af5208fdf9f576501fd78686d1fe708bf3/dist/index.js"></script>
+
+  <script src="bot.js"></script>
+  <script src="chat.js"></script>
+</body>
+</html>
