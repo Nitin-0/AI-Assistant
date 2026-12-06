@@ -12,8 +12,9 @@ The chat pipeline. For every message:
 import random
 import re
 
+import config
 import storage
-from . import rules
+from . import llm, rules
 
 UNKNOWN_REPLIES = [
     "I don't know what to say...",
@@ -91,7 +92,7 @@ def _run(rule_list, ctx):
     return None
 
 
-def respond(session, message, tz_offset=0):
+def respond(session, message, tz_offset=0, character="male"):
     """Process one user message. Returns the reply dict sent to the browser."""
     raw, cleaned = clean(message)
     state = session["state"]
@@ -110,14 +111,26 @@ def respond(session, message, tz_offset=0):
     if out is None and state.get("expecting"):
         out = _run(rules.CONTEXT_RULES.get(("expecting", state["expecting"]), []), ctx)
 
-    # 2-4. normal rules, in priority order
-    for group in (rules.COMMANDS, rules.SMALL_TALK, rules.QUESTIONS):
+    # 2. commands always run locally (dress, room, mute, clear...)
+    if out is None:
+        out = _run(rules.COMMANDS, ctx)
+
+    # AI_MODE "always": Gemini answers everything that isn't a command
+    user_name = session["memory"].get("user_name")
+    if out is None and config.AI_MODE == "always":
+        out = llm.ask(session["history"], user_name, character)
+
+    # 3-4. small talk, then questions (also the backup if Gemini failed)
+    for group in (rules.SMALL_TALK, rules.QUESTIONS):
         if out is None:
             out = _run(group, ctx)
 
-    # 5. nothing matched
+    # 5. nothing matched -> log it, ask Gemini, else "I don't know"
     if out is None:
         storage.log_unknown(cleaned, message)
+        if config.AI_MODE == "fallback":
+            out = llm.ask(session["history"], user_name, character)
+    if out is None:
         out = {"text": random.choice(UNKNOWN_REPLIES), "intent": "unknown",
                "motion": "think", "expression": "surprised"}
 

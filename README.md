@@ -5,10 +5,12 @@ character, free text-to-speech, chat history and conversation flow.
 Rebuilt from scratch, inspired by the structure of the original VoiceAI-Haru:
 **server → chat logic → storage**, plus a **Pixi.js + Live2D** front end.
 
+No login, no database, no framework. Python standard library + one optional package.
 
 ## Run it
 
 ```bash
+cd "Haruversion 2.0"
 python3 -m venv .venv && source .venv/bin/activate   # optional but recommended
 pip install -r requirements.txt                      # edge-tts (free voice)
 python run.py
@@ -20,8 +22,41 @@ Open **http://127.0.0.1:8800** and say hi.
   Wikipedia and BBC News. Chat rules, maths and time work offline.
 - Without `edge-tts` installed, Haru uses your browser's built-in voice instead.
 - Change port/host: `Haru_PORT=9000 Haru_HOST=0.0.0.0 python run.py`
-- Change voice: `Haru_VOICE=en-GB-SoniaNeural python run.py`
+- Change voices: edit `VOICES` in `server/config.py`
   (list voices: `edge-tts --list-voices`)
+
+## Gemini AI (optional)
+
+1. `pip install google-genai` (already in `requirements.txt`)
+2. Get a key at https://aistudio.google.com/apikey
+3. Paste it into `GEMINI_API_KEY` in **`server/config.py`**
+4. Run the app. The startup banner shows `AI: Gemini gemini-flash-latest, mode 'fallback'`,
+   followed by a one-time warning box reminding you the key is hardcoded.
+
+`AI_MODE` in the same file controls how it's used:
+
+| Mode | Behaviour |
+|---|---|
+| `fallback` (default) | Rules answer first; Gemini answers only what no rule matched |
+| `always` | Gemini answers everything except commands (dress, room, mute, clear…) |
+| `off` | Rules only |
+
+Gemini sees the last 20 messages, knows the user's name and whether Haru is male or
+female, and tags each reply with a mood that drives the avatar's motion and expression.
+If the key is wrong or the request fails, Haru quietly falls back to the rule-based reply
+(the error is printed in the terminal).
+
+> ⚠️ The key is hardcoded for local testing only. Don't commit, zip or share the project
+> with a real key in `server/config.py`.
+
+## Avatar controls (chat header)
+
+- **♂ / ♀**: switch between the male character (Natori) and the female one (Haru). The
+  voice switches too.
+- **👁**: hide the avatar; the chat moves to the centre. Rendering pauses while hidden, and
+  voice still plays.
+- Both choices are remembered in the browser. They can also be set in the URL:
+  `/?character=female`, `/?avatar=off`
 
 ## How a message flows
 
@@ -104,8 +139,8 @@ future AI training).
 The bundled character is **Natori** (`web/models/natori/`), a male model from Live2D's
 official free samples (Cubism 4), used under Live2D's
 [Free Material License](https://www.live2d.com/eula/live2d-free-material-license-agreement_en.html).
-If `web/models/` is empty, the app falls back to the female sample model **Haru** from a CDN.
-The default voice is male (`en-US-BrianNeural`); change it with the `Haru_VOICE` environment variable.
+If `web/models/` is empty, the male character loads Natori from a CDN instead.
+The female character is Live2D's sample model **Haru**, loaded from a CDN.
 
 To use your own model, copy its **runtime** folder (the one that contains the
 `.model3.json`, `.moc3`, textures, motions and expressions) anywhere under `web/models/`,
@@ -120,7 +155,7 @@ web/models/ren/runtime/ren.model3.json   ← found automatically
 - Motions and expressions are mapped automatically by name (idle, happy, sad...). Open the
   browser console to see what the model contains and what was picked. To fine-tune, add an
   entry to `MODEL_OVERRIDES` at the top of `web/bot.js`.
-- If the model fails to load, Haru is used instead and the console says why.
+- If your model fails to load, Natori is loaded from the CDN instead and the console says why.
 - The renderer (pixi-live2d-display) supports Cubism 2–4 models. Cubism 5 models usually
   load, but newer drawing features (blend modes, offscreen drawing) aren't rendered, so
   some parts can look wrong.

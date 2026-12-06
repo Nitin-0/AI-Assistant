@@ -73,9 +73,18 @@ def ctx_mood(m, ctx):
     return None  # didn't sound like a mood answer, carry on normally
 
 
+# words that are answers/greetings, not names ("hi" -> "Nice to meet you, Hi!")
+NOT_NAMES = {
+    "hi", "hii", "hello", "hey", "yo", "sup", "hola", "nothing", "none", "nobody", "no", "nope",
+    "yes", "yeah", "ok", "okay", "sure", "idk", "whatever", "secret", "bye", "thanks", "thank",
+    "lol", "haha", "why", "what", "how", "dont", "not", "you", "your", "skip", "never", "mind",
+    "good", "fine", "great", "bad", "help", "stop",
+}
+
+
 def ctx_name(m, ctx):
     words = re.sub(r"^(it is|its|i am|im|my name is|call me)\s+", "", ctx.cleaned).split()
-    if 1 <= len(words) <= 3 and not re.search(r"\b(what|why|how|no|dont)\b", ctx.cleaned):
+    if 1 <= len(words) <= 3 and not any(w in NOT_NAMES for w in words):
         name = " ".join(w.capitalize() for w in words)[:30]
         ctx.memory["user_name"] = name
         return {"text": f"Nice to meet you, {name}! I'll remember that.",

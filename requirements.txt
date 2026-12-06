@@ -1,4 +1,9 @@
-# Only one dependency, and it is optional:
-# free Microsoft Edge neural voices (needs internet). Without it the
-# browser's built-in voice is used instead.
+# Both are optional; the app runs without them.
+
+# Free Microsoft Edge neural voices (needs internet).
+# Without it, the browser's built-in voice is used instead.
 edge-tts>=6.1
+
+# Gemini AI replies. Paste your key in server/config.py.
+# Without it (or without a key), only the rule-based replies are used.
+google-genai>=1.0
