@@ -25,14 +25,16 @@ from urllib.parse import parse_qs, quote, unquote, urlparse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import config  # noqa: E402
 import storage  # noqa: E402
 import tts  # noqa: E402
-from chat import engine  # noqa: E402
+from chat import engine, llm  # noqa: E402
 
 WEB_DIR = os.path.join(storage.ROOT, "web")
 VOICE_RE = re.compile(r"^/voice/([0-9a-f]{40}\.mp3)$")
 MAX_BODY = 16 * 1024
 MAX_MESSAGE = 1000
+LOCK_WAIT_SECONDS = 20  # max wait for this browser's previous message to finish
 
 mimetypes.add_type("application/javascript", ".js")
 mimetypes.add_type("text/css", ".css")
@@ -150,8 +152,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"error": "bad session"}, HTTPStatus.BAD_REQUEST)
 
         if path == "/api/clear":
-            with session_lock(sid):
+            lock = session_lock(sid)
+            if not lock.acquire(timeout=LOCK_WAIT_SECONDS):
+                return self.send_json({"error": "busy, try again"}, HTTPStatus.SERVICE_UNAVAILABLE)
+            try:
                 storage.clear_history(sid)
+            finally:
+                lock.release()
             return self.send_json({"status": "ok"})
 
         if path != "/api/chat":
@@ -162,16 +169,27 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"error": "empty message"}, HTTPStatus.BAD_REQUEST)
         want_voice = bool(data.get("voice"))
         tz_offset = data.get("tzOffset", 0)
+        character = "female" if data.get("character") == "female" else "male"
 
-        with session_lock(sid):
+        # One message at a time per browser (protects the history file).
+        # If the previous message is still being answered, don't wait forever.
+        lock = session_lock(sid)
+        if not lock.acquire(timeout=LOCK_WAIT_SECONDS):
+            return self.send_json({
+                "text": "I'm still thinking about your last message... give me a moment and try again!",
+                "intent": "busy", "motion": "think", "expression": None,
+            })
+        try:
             session = storage.load(sid)
-            reply = engine.respond(session, message, tz_offset)
+            reply = engine.respond(session, message, tz_offset, character)
             storage.save(session)
+        finally:
+            lock.release()
 
         # voice is generated outside the lock (it can take a second)
         speak_text = reply.pop("speak", reply["text"])
         if want_voice and reply["intent"] != "unknown":
-            name = tts.get_audio(speak_text)
+            name = tts.get_audio(speak_text, voice=config.VOICES[character])
             if name:
                 reply["voice"] = "/voice/" + name
             else:
@@ -185,7 +203,9 @@ def main():
     httpd = ThreadingHTTPServer((host, port), Handler)
     print(f"\n  Haru v2 is running →  http://{host}:{port}\n"
           f"  TTS: {'edge-tts (online)' if tts.edge_tts else 'browser voice (pip install edge-tts for better voice)'}\n"
+          f"  AI:  Gemini {llm.status()}\n"
           f"  Data: {storage.DATA_DIR}\n  Press Ctrl+C to stop.\n", flush=True)
+    llm.startup_warning()
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
